@@ -2,6 +2,8 @@
 
 El comprador entra con su enlace y PIN (plataforma-accesos), arma su tarjeta y obtiene un enlace secreto. Quien lo recibe rompe el sello, abre la tarjeta y la escena se levanta en 3D. No necesita PIN.
 
+Publicado en https://tarjetas.kaxor.online (cada push a `main` se publica solo).
+
 ## Probar en la computadora
 ```bash
 pnpm install && pnpm run build
