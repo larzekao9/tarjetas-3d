@@ -5,6 +5,7 @@ import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { parseEnv } from "node:util";
 
 const RAIZ = join(import.meta.dirname, ".."), P = join(RAIZ, "..", "plataforma-accesos"), A = join(RAIZ, "..", "agente-ventas");
 const D = join(RAIZ, ".prueba"), PG = join(D, "pg"), PUERTO = process.env.PRUEBA_PG_PUERTO || "54340", BD = "prueba", BD_AGENTE = "agente_prueba";
@@ -60,11 +61,15 @@ const G = {
   VENTAS_TENANT: "kaxor", VENTAS_ARCHIVOS_DIR: join(D, "ventas-archivos"), URL_PUBLICA_GESTION: "http://127.0.0.1:3100",
 };
 const V = { ...comun, VALIDADOR_DATABASE_URL: url("validador"), VALIDADOR_DB_POOL_MAX: "5", PIN_HMAC_SECRETO: s.pin, EVENTOS_HMAC_SECRETO: s.eventos, VALIDADOR_CLAVE_MAESTRA: s.maestra, VALIDADOR_ISSUER: "http://localhost:3001", GESTION_URL: "http://localhost:3100", METRICAS_TOKEN: "", PORT: "3001" };
+// Única clave real que se usa aquí: la de Claude, para conversar en el simulador. Va en .prueba/claude.env (nunca se sube).
+const archivoClaude = join(D, "claude.env"), claude = existsSync(archivoClaude) ? parseEnv(readFileSync(archivoClaude, "utf8")) : {};
+const deClaude = (k) => process.env[k] || claude[k] || "";
 const AG = {
   ...comun, NOVA_ENV: "development", NOVA_LOG_LEVEL: "INFO", NOVA_DEFAULT_TENANT_ID: "kaxor",
   DATABASE_URL: urlAgente, DATABASE_TEST_URL: urlAgente,
   MODEL_PROVIDER: "anthropic", AGENT_MODE: "herramientas",
-  ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY ?? "", ANTHROPIC_BASE_URL: process.env.ANTHROPIC_BASE_URL ?? "",
+  ANTHROPIC_API_KEY: deClaude("ANTHROPIC_API_KEY"), ANTHROPIC_BASE_URL: deClaude("ANTHROPIC_BASE_URL"),
+  ...(deClaude("ANTHROPIC_MODEL") ? { ANTHROPIC_MODEL: deClaude("ANTHROPIC_MODEL") } : {}),
   KAPSO_API_BASE_URL: "http://127.0.0.1:8100/sim", KAPSO_API_KEY: "", KAPSO_WEBHOOK_SECRET: "", KAPSO_PHONE_NUMBER_ID: "",
   ARM_API_BASE_URL: "http://127.0.0.1:3100", ARM_API_KEY: s.agenteApiKey, ARM_EVENTS_SECRET: s.agenteSecreto,
   STORAGE_BACKEND: "local", STORAGE_LOCAL_DIR: join(D, "agente-storage"), OUTBOX_WORKER_SECONDS: "0",
@@ -109,7 +114,7 @@ lanzar("validador", ["--import", "tsx", "src/servidor.ts"], join(P, "validador")
 lanzar("panel", [join(P, "gestion/node_modules/next/dist/bin/next"), "start", "-H", "127.0.0.1", "-p", "3100"], join(P, "gestion"), G);
 lanzar("outbox", ["--import", "tsx", "scripts/outbox-local.ts"], P, G);
 lanzarBin("agente", cmdAgente, argsAgente(["-m", "uvicorn", "nova.main:app", "--host", "127.0.0.1", "--port", "8100"]), A, AG);
-if (!AG.ANTHROPIC_API_KEY) console.log("[agente] Aviso: ANTHROPIC_API_KEY no está definida; el agente arranca igual pero no podrá responder con Claude.");
+if (!AG.ANTHROPIC_API_KEY) console.log("[agente] Aviso: falta la clave de Claude (.prueba/claude.env); el agente arranca igual pero no podrá responder con Claude.");
 
 const tarjetas = () => { console.log("[tarjetas] llave encontrada"); lanzar("tarjetas", ["--disable-warning=ExperimentalWarning", "servidor/index.ts"], RAIZ, { ...comun, PORT: "3200", URL_PUBLICA: "http://localhost:3200", DATOS_DIR: join(D, "datos"), VALIDADOR_URL: "http://localhost:3001", VALIDADOR_ISSUER: "http://localhost:3001", PRODUCTO_SLUG: "tarjetas-navidenas", PRODUCTO_API_KEY: readFileSync(llave, "utf8").trim() }); };
 if (existsSync(llave)) tarjetas();
