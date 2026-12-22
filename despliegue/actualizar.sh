@@ -31,7 +31,7 @@ como git clone -q $REPO "$dir" || { log "falló la descarga, se reintenta"; exit
 como git -C "$dir" checkout -q --detach "$nuevo"
 como bash -c "cd '$dir' && timeout 600 pnpm install --frozen-lockfile --reporter=silent" || rechazar "falló la instalación de librerías"
 como bash -c "cd '$dir' && timeout 300 pnpm test >/tmp/pruebas-tarjetas.log 2>&1" || { grep -E '✖|Error' /tmp/pruebas-tarjetas.log | head -20; rechazar "fallaron las pruebas: no se publica"; }
-como bash -c "cd '$dir' && timeout 300 pnpm run build >/dev/null" || rechazar "falló la compilación"
+como bash -c "cd '$dir' && timeout 300 pnpm run build >/tmp/compilacion-tarjetas.log 2>&1" || { grep -E 'error' /tmp/compilacion-tarjetas.log | head -10; rechazar "falló la compilación"; }
 como bash -c "echo $nuevo > '$dir/.version'"
 chgrp -R tarjetas "$dir"; chmod -R g+rX,o-rwx "$dir"
 
