@@ -118,8 +118,17 @@ export function crearApp(o: Opciones) {
   app.get("/api/t/:codigo/fotos/:n", async (c) => { const k = c.req.param("codigo"), t = codigoValido(k) ? o.base.porCodigo(k) : null; return t ? enviarFoto(c, t.carpeta, c.req.param("n")) : c.notFound(); });
 
   // ───────── Portada y archivos ─────────
-  app.get("/", (c) => c.html(pagina("index").replace("__WHATSAPP__", /^\d{8,15}$/.test(o.whatsapp ?? "") ? o.whatsapp! : "")));
-  app.get("/muestra/:escena", (c) => c.html(pagina("ver")));
+  const telefono = /^\d{8,15}$/.test(o.whatsapp ?? "") ? o.whatsapp! : "";
+  // La web abre directo en la demo. La portada anterior sigue en /portada.
+  app.get("/", (c) => c.redirect("/muestra/jengibre"));
+  app.get("/portada", (c) => c.html(pagina("index").replace("__WHATSAPP__", telefono)));
+  // La demo usa la misma página que abre quien recibe un regalo: la marca y el botón de compra se agregan solo aquí.
+  app.get("/muestra/:escena", (c) => {
+    const titulo = "Cerquita: tarjetas de Navidad en 3D", texto = "Esta Navidad, felicita distinto. Una tarjeta 3D con música y una carta tuya. Bs 20.";
+    const og = `<meta name="description" content="${texto}"><meta property="og:title" content="${titulo}"><meta property="og:description" content="${texto}"><meta property="og:image" content="${escapar(o.urlPublica)}/previa/jengibre.jpg"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image">`;
+    const comprar = telefono ? `<a class="boton principal" id="b-comprar" target="_blank" rel="noopener" href="https://wa.me/${telefono}?text=${encodeURIComponent("Hola, quiero comprar la Tarjeta de Navidad 3D")}">Comprar por Bs 20</a>` : "";
+    return c.html(pagina("ver").replace(/<title>.*?<\/title>/, `<title>${titulo}</title>`).replace("</head>", `${og}</head>`).replace("<main", `<header class="compra"><strong class="marca"><img src="/arte/frutilla.svg" alt="" width="48" height="50">Cerquita</strong>${comprar}</header>\n<main`));
+  });
   app.use("/assets/*", serveStatic({ root: o.dist, onFound: (_p, c) => { c.header("cache-control", "public, max-age=31536000, immutable"); } }));
   for (const r of ["/arte/*", "/previa/*", "/icono.svg"]) app.use(r, serveStatic({ root: o.dist, onFound: (_p, c) => { c.header("cache-control", "public, max-age=86400"); } }));
   app.notFound((c) => c.req.path.startsWith("/api/") ? c.json({ error: "no_encontrado" }, 404) : c.html(aviso("Aquí no hay nada", "Revisa el enlace e intenta de nuevo."), 404));

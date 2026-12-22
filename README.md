@@ -9,7 +9,7 @@ Publicado en https://tarjetas.kaxor.online (cada push a `main` se publica solo).
 pnpm install && pnpm run build
 SIN_ACCESO=1 pnpm start
 ```
-- http://localhost:3200 portada con la muestra
+- http://localhost:3200 abre la demo con el botón de compra (la portada anterior está en `/portada`)
 - http://localhost:3200/entrar-local editor sin PIN (solo en desarrollo)
 - http://localhost:3200/muestra/jengibre, `/noche`, `/pesebre`
 

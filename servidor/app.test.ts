@@ -79,3 +79,13 @@ test("el PIN se pide en la tarjeta y solo el correcto abre sesión", async () =>
   const bien = await probar("123456"); assert.deepEqual(await bien.json(), { ok: true });
   assert.equal((await app.request("/api/tarjeta", con(bien.headers.get("set-cookie")!.split(";")[0]!))).status, 200);
 });
+
+test("la demo vende y el regalo no", async () => {
+  writeFileSync(join(dist, "ver.html"), `<html><head><title>x</title></head><body><main id="escena"></main></body></html>`);
+  const venta = crearApp({ base, acceso, dist, urlPublica: "https://t.test", whatsapp: "59170000000" }).app;
+  const inicio = await venta.request("/"); assert.equal(inicio.status, 302); assert.equal(inicio.headers.get("location"), "/muestra/jengibre");
+  const demo = await (await venta.request("/muestra/jengibre")).text(); assert.match(demo, /wa\.me\/59170000000\?text=/); assert.match(demo, /Cerquita/);
+  const { cookie } = await entrar("ok-regalo"), { enlace } = await (await venta.request("/api/publicar", con(cookie, { method: "POST", body: "{}" }))).json() as { enlace: string };
+  const regalo = await (await venta.request(`/t/${enlace.split("/t/")[1]}`)).text(); assert.doesNotMatch(regalo, /wa\.me|Cerquita/);
+  assert.doesNotMatch(await (await app.request("/muestra/jengibre")).text(), /wa\.me/);
+});
