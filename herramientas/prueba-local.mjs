@@ -77,7 +77,7 @@ const AG = {
 
 if (nueva) {
   sql("postgres", "-c", `CREATE DATABASE ${BD}`);
-  for (const f of ["gestion/migraciones/0000_roles", "gestion/migraciones/0001_gestion", "gestion/migraciones/0002_staff_e_idempotencia", "gestion/migraciones/0003_producto_pin", "gestion/migraciones/0004_limites_ritmo", "validador/migraciones/0001_validacion", "validador/migraciones/0002_validador_fase3", "validador/migraciones/0003_limites_ritmo", "gestion/migraciones/9999_grants"]) sql(BD, "-f", join(P, `${f}.sql`));
+  for (const f of ["gestion/migraciones/0000_roles", "gestion/migraciones/0001_gestion", "gestion/migraciones/0002_staff_e_idempotencia", "gestion/migraciones/0003_producto_pin", "gestion/migraciones/0004_limites_ritmo", "gestion/migraciones/0005_ventas", "gestion/migraciones/0006_en_vivo", "validador/migraciones/0001_validacion", "validador/migraciones/0002_validador_fase3", "validador/migraciones/0003_limites_ritmo", "gestion/migraciones/9999_grants"]) sql(BD, "-f", join(P, `${f}.sql`));
   for (const r of ["gestion", "validador"]) sql("postgres", "-c", `CREATE ROLE ${r}_app LOGIN PASSWORD '${s[r]}' IN ROLE rol_${r}`);
   sh(process.execPath, ["--import", "tsx", "scripts/crear-administrador.ts", "admin", "Administrador de prueba"], { cwd: P, env: { ...G, ADMIN_CLAVE: s.admin } });
   writeFileSync(archivo, JSON.stringify(s, null, 1), { mode: 0o600 });
