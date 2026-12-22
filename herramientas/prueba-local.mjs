@@ -63,16 +63,18 @@ const G = {
 const V = { ...comun, VALIDADOR_DATABASE_URL: url("validador"), VALIDADOR_DB_POOL_MAX: "5", PIN_HMAC_SECRETO: s.pin, EVENTOS_HMAC_SECRETO: s.eventos, VALIDADOR_CLAVE_MAESTRA: s.maestra, VALIDADOR_ISSUER: "http://localhost:3001", GESTION_URL: "http://localhost:3100", METRICAS_TOKEN: "", PORT: "3001" };
 // Única clave real que se usa aquí: la de Claude, para conversar en el simulador. Está en agente-ventas/.env.claude (nunca se sube).
 const archivoClaude = join(A, ".env.claude"), claude = existsSync(archivoClaude) ? parseEnv(readFileSync(archivoClaude, "utf8")) : {};
-const deClaude = (k) => process.env[k] || claude[k] || "";
+// Todo sale del mismo lugar: mezclar la clave del archivo con la dirección de la terminal da «401».
+const deClaude = (k) => (claude.ANTHROPIC_API_KEY ? claude[k] : process.env[k]) || "";
 const AG = {
   ...comun, NOVA_ENV: "development", NOVA_LOG_LEVEL: "INFO", NOVA_DEFAULT_TENANT_ID: "kaxor",
   DATABASE_URL: urlAgente, DATABASE_TEST_URL: urlAgente,
   MODEL_PROVIDER: "anthropic", AGENT_MODE: "herramientas",
   ANTHROPIC_API_KEY: deClaude("ANTHROPIC_API_KEY"), ANTHROPIC_BASE_URL: deClaude("ANTHROPIC_BASE_URL"),
   ...(deClaude("ANTHROPIC_MODEL") ? { ANTHROPIC_MODEL: deClaude("ANTHROPIC_MODEL") } : {}),
-  KAPSO_API_BASE_URL: "http://127.0.0.1:8100/sim", KAPSO_API_KEY: "", KAPSO_WEBHOOK_SECRET: "", KAPSO_PHONE_NUMBER_ID: "",
+  // Kapso es el propio simulador: todo lo que se envía vuelve a /sim y nada sale a WhatsApp.
+  KAPSO_API_BASE_URL: "http://127.0.0.1:8100/sim/kapso", KAPSO_API_KEY: "simulador", KAPSO_WEBHOOK_SECRET: s.agenteSecreto, KAPSO_PHONE_NUMBER_ID: "simulador",
   ARM_API_BASE_URL: "http://127.0.0.1:3100", ARM_API_KEY: s.agenteApiKey, ARM_EVENTS_SECRET: s.agenteSecreto,
-  STORAGE_BACKEND: "local", STORAGE_LOCAL_DIR: join(D, "agente-storage"), OUTBOX_WORKER_SECONDS: "0",
+  STORAGE_BACKEND: "local", STORAGE_LOCAL_DIR: join(D, "agente-storage"), OUTBOX_WORKER_SECONDS: "5",
 };
 
 if (nueva) {
