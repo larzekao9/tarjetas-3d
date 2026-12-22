@@ -98,6 +98,7 @@ const pyAgente = join(A, ".venv", "bin", "python");
 const cmdAgente = existsSync(pyAgente) ? pyAgente : "uv";
 const argsAgente = (a) => (existsSync(pyAgente) ? a : ["run", "python", ...a]);
 sh(cmdAgente, argsAgente(["-m", "alembic", "upgrade", "head"]), { cwd: A, env: AG });
+sql(BD_AGENTE, "-c", "INSERT INTO tenants (tenant_id, name) VALUES ('kaxor', 'Kaxor') ON CONFLICT (tenant_id) DO NOTHING");
 
 const llave = join(D, "llave.txt"), hijos = new Map();
 const lanzarBin = (nombre, bin, args, cwd, env) => {
