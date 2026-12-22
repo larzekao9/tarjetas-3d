@@ -1,4 +1,4 @@
-import type { Datos } from "./datos.ts";
+import type { Datos, Encuadre } from "./datos.ts";
 
 /** Todo lo que se "imprime" en papel: portada con lámina dorada, cielos, marcos, letrero y sobre. */
 export const FUENTES: Record<Datos["letra"], { css: string; escala: number }> = {
@@ -188,9 +188,26 @@ export function suelo(escena: Datos["escena"]): HTMLCanvasElement {
 }
 
 /** Una foto montada en su marco. Sin foto, el editor muestra el hueco. */
-export function enmarcar(foto: (CanvasImageSource & { width: number; height: number }) | null, marco: Datos["marco"], n: number): HTMLCanvasElement {
-  const pol = marco === "polaroid", W = 480, H = pol ? 580 : 540, [c, x] = lienzo(W, H);
-  const m = pol ? 34 : 56, fw = W - m * 2, fh = pol ? 418 : H - m * 2;
+type Imagen = CanvasImageSource & { width: number; height: number };
+/** Medidas del marco y del hueco donde va la foto. */
+export function hueco(marco: Datos["marco"]) {
+  const pol = marco === "polaroid", W = 480, H = pol ? 580 : 540, m = pol ? 34 : 56;
+  return { W, H, m, fw: W - m * 2, fh: pol ? 418 : H - m * 2 };
+}
+/** Tamaño y lugar de la foto dentro del hueco. Nunca deja un borde vacío si la foto alcanza para taparlo. */
+export function encuadrar(foto: { width: number; height: number }, marco: Datos["marco"], e: Encuadre | null) {
+  const { fw, fh } = hueco(marco), llena = Math.max(fw / foto.width, fh / foto.height), k = llena * (e?.z ?? 1), w = foto.width * k, h = foto.height * k;
+  const eje = (hueco: number, largo: number, centro: number) => (largo <= hueco ? (hueco - largo) / 2 : Math.min(0, Math.max(hueco - largo, hueco / 2 - centro * largo)));
+  // En automático se prefiere la parte de arriba, donde suelen estar las caras.
+  return { x: eje(fw, w, e?.x ?? 0.5), y: e ? eje(fh, h, e.y) : (fh - h) * 0.35, w, h, entera: Math.min(fw / foto.width, fh / foto.height) / llena };
+}
+export function pintarFoto(x: CanvasRenderingContext2D, foto: Imagen, marco: Datos["marco"], e: Encuadre | null) {
+  const { m, fw, fh } = hueco(marco), p = encuadrar(foto, marco, e);
+  x.save(); x.beginPath(); x.rect(m, m, fw, fh); x.clip(); x.fillStyle = "#fffaf0"; x.fillRect(m, m, fw, fh); x.drawImage(foto, m + p.x, m + p.y, p.w, p.h);
+  const s = x.createLinearGradient(0, m, 0, m + 30); s.addColorStop(0, "rgba(0,0,0,.35)"); s.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = s; x.fillRect(m, m, fw, 30); x.restore();
+}
+export function enmarcar(foto: Imagen | null, marco: Datos["marco"], n: number, encuadre: Encuadre | null = null): HTMLCanvasElement {
+  const pol = marco === "polaroid", { W, H, m, fw, fh } = hueco(marco), [c, x] = lienzo(W, H);
   if (pol) { x.fillStyle = "#fffdf8"; x.fillRect(0, 0, W, H); fibra(x, 0.12); }
   else if (marco === "dorado") {
     const g = x.createLinearGradient(0, 0, W, H); ["#8a5a17", "#f3d58a", "#b27c26", "#fbe7ad", "#8f5d18"].forEach((p, i) => g.addColorStop(i / 4, p));
@@ -203,12 +220,8 @@ export function enmarcar(foto: (CanvasImageSource & { width: number; height: num
     for (let i = -H; i < W + H; i += 62) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i + 31, 0); x.lineTo(i + 31 - H, H); x.lineTo(i - H, H); x.fill(); }
     x.fillStyle = "#fffaf6"; x.fillRect(m - 12, m - 12, fw + 24, fh + 24); x.restore();
   }
-  if (foto) {
-    const k = Math.max(fw / foto.width, fh / foto.height), sw = fw / k, sh = fh / k;
-    x.drawImage(foto, (foto.width - sw) / 2, (foto.height - sh) * 0.35, sw, sh, m, m, fw, fh);
-  } else {
-    x.fillStyle = "#d9e3dd"; x.fillRect(m, m, fw, fh); x.fillStyle = "#4d6a60"; x.font = '600 38px "Bricolage Grotesque Variable", sans-serif'; x.textAlign = "center"; x.fillText(`Tu foto ${n}`, W / 2, m + fh / 2);
-  }
+  if (foto) { pintarFoto(x, foto, marco, encuadre); return c; }
+  x.fillStyle = "#d9e3dd"; x.fillRect(m, m, fw, fh); x.fillStyle = "#4d6a60"; x.font = '600 38px "Bricolage Grotesque Variable", sans-serif'; x.textAlign = "center"; x.fillText(`Tu foto ${n}`, W / 2, m + fh / 2);
   const s = x.createLinearGradient(0, m, 0, m + 30); s.addColorStop(0, "rgba(0,0,0,.35)"); s.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = s; x.fillRect(m, m, fw, 30);
   return c;
 }

@@ -89,3 +89,13 @@ test("la demo vende y el regalo no", async () => {
   const regalo = await (await venta.request(`/t/${enlace.split("/t/")[1]}`)).text(); assert.doesNotMatch(regalo, /wa\.me|Cerquita/);
   assert.doesNotMatch(await (await app.request("/muestra/jengibre")).text(), /wa\.me/);
 });
+
+test("guarda el encuadre de cada foto y acepta tarjetas de antes", async () => {
+  const { cookie } = await entrar("ok-sol"), poner = async (d: unknown) => (await app.request("/api/tarjeta", con(cookie, { method: "PUT", body: JSON.stringify(d) }))).status;
+  const leer = async () => (await (await app.request("/api/tarjeta", con(cookie))).json() as { datos: typeof INICIAL }).datos.encuadres;
+  const e = [null, { x: 0.2, y: 0.8, z: 1.5 }, null];
+  assert.equal(await poner({ ...INICIAL, encuadres: e }), 200); assert.deepEqual(await leer(), e);
+  const { encuadres: _, ...antigua } = INICIAL;
+  assert.equal(await poner(antigua), 200); assert.deepEqual(await leer(), [null, null, null]);
+  for (const mal of [[null], "x", [null, null, { x: 2, y: 0, z: 1 }], [null, null, { x: 0, y: 0, z: 99 }], [null, null, { x: "0", y: 0, z: 1 }]]) assert.equal(await poner({ ...INICIAL, encuadres: mal }), 400);
+});

@@ -41,7 +41,7 @@ async function empezar() {
   let golpe = 0;
   t.onToque = (q) => {
     if (q.tipo === "carta") cartaAbrir(); else if (q.tipo === "regalo") regaloAbrir();
-    else if (q.tipo === "foto") { const c = enmarcar(fotos[q.n] ?? null, datos.marco, q.n + 1); $("f-marco").replaceChildren(c); musica.campana(q.n); $<HTMLDialogElement>("d-foto").showModal(); if (!quieto) gsap.fromTo(c, { scale: 0.5, rotate: -6 }, { scale: 1, rotate: 0, duration: 0.55, ease: "back.out(1.6)" }); }
+    else if (q.tipo === "foto") { const c = enmarcar(fotos[q.n] ?? null, datos.marco, q.n + 1, datos.encuadres[q.n]); $("f-marco").replaceChildren(c); musica.campana(q.n); $<HTMLDialogElement>("d-foto").showModal(); if (!quieto) gsap.fromTo(c, { scale: 0.5, rotate: -6 }, { scale: 1, rotate: 0, duration: 0.55, ease: "back.out(1.6)" }); }
     else musica.campana(golpe++);
   };
   $("b-carta").onclick = cartaAbrir; $("b-regalo").onclick = regaloAbrir; $("b-regalo").hidden = !datos.sorpresa.trim();

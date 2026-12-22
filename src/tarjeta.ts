@@ -132,7 +132,7 @@ export class Tarjeta {
     this.quitar((i) => i.toque.tipo === "foto");
     // Con una sola foto se agranda (o va al centro si cuelga) y con dos van a los lados: nunca queda un hueco raro.
     const hay = [0, 1, 2].filter((i) => huecos || fotos[i]), centro = esc.fotos.filter((f) => !f.x), lados = esc.fotos.filter((f) => f.x), sitios = hay.length === 1 ? (centro[0]!.y ? centro : [{ ...lados[0]!, x: lados[0]!.x * 0.9, h: lados[0]!.h * 1.25 }]) : hay.length === 2 ? lados : esc.fotos;
-    hay.forEach((i, k) => { const f = sitios[k]!, foto = fotos[i] ?? null; if (foto || huecos) this.poner({ img: "", ...f, gesto: f.y ? "vaiven" : "quieto" }, enmarcar(foto, d.marco, i + 1), { tipo: "foto", n: i }); });
+    hay.forEach((i, k) => { const f = sitios[k]!, foto = fotos[i] ?? null; if (foto || huecos) this.poner({ img: "", ...f, ...(f.alza ? { y: f.alza } : {}), gesto: f.y ? "vaiven" : "quieto" }, enmarcar(foto, d.marco, i + 1, d.encuadres[i]), { tipo: "foto", n: i }); });
     // La sorpresa solo existe si el comprador la escribió (en el editor siempre se ve).
     const regalo = this.items.find((i) => i.toque.tipo === "regalo"); if (regalo) regalo.malla.userData.oculto = !huecos && !d.sorpresa.trim();
   }

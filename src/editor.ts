@@ -2,7 +2,8 @@ import { $, cargarFoto, dialogos, sinWebgl } from "./comun.ts";
 import { COLORES, ESCENAS, LETRAS, LIMITES, MARCOS, MAX_FOTOS, MUSICAS, PATRONES, type Datos } from "./datos.ts";
 import { ESCENARIOS } from "./escenarios.ts";
 import { CajaMusical } from "./musica.ts";
-import { cargarFuentes, FUENTES, TINTAS } from "./papel.ts";
+import { pedirEncuadre } from "./encuadre.ts";
+import { cargarFuentes, enmarcar, FUENTES, TINTAS } from "./papel.ts";
 import { Tarjeta, type Foto } from "./tarjeta.ts";
 
 type Resumen = { datos: Datos; fotos: boolean[]; enlace: string | null; vistas: number };
@@ -45,16 +46,25 @@ async function preparar(f: File): Promise<Blob> {
   const k = Math.min(1, 1200 / Math.max(img.width, img.height)), c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
   return new Promise((si, no) => c.toBlob((b) => (b ? si(b) : no(new Error("No pudimos leer esa foto."))), "image/jpeg", 0.86));
 }
+async function ajustar(n: number) {
+  const f = fotos[n]; if (!f) return;
+  const e = await pedirEncuadre(f as HTMLImageElement, d.marco, d.encuadres[n] ?? null); if (!e) return;
+  d.encuadres[n] = e; ranuras(); lado(true); redibujar(); guardar();
+}
 function ranuras() {
   const caja = $("fotos"); caja.replaceChildren();
   for (let n = 0; n < MAX_FOTOS; n++) {
-    const div = document.createElement("div"), l = document.createElement("label"), i = document.createElement("input"), f = fotos[n] as HTMLImageElement | null; i.type = "file"; i.accept = "image/*"; i.setAttribute("aria-label", `${f ? "Cambiar" : "Agregar"} foto ${n + 1}`); l.append(i);
-    if (f) { const v = document.createElement("img"); v.src = f.src; v.alt = ""; l.append(v); const q = document.createElement("button"); q.type = "button"; q.textContent = "Quitar"; q.setAttribute("aria-label", `Quitar foto ${n + 1}`); q.onclick = async () => { try { await api(`/api/fotos/${n}`, { method: "DELETE" }); fotos[n] = null; ranuras(); redibujar(); avisar("Guardado"); } catch (e) { avisar((e as Error).message, true); } }; div.append(l, q); }
-    else { l.append(`Foto ${n + 1}`); div.append(l); }
+    const div = document.createElement("div"), l = document.createElement("label"), i = document.createElement("input"), f = fotos[n] ?? null; i.type = "file"; i.accept = "image/*"; i.setAttribute("aria-label", `${f ? "Cambiar" : "Agregar"} foto ${n + 1}`); l.append(i);
+    if (f) {
+      l.append(enmarcar(f, d.marco, n + 1, d.encuadres[n])); div.append(l);
+      const boton = (texto: string, dice: string, alTocar: () => void) => { const b = document.createElement("button"); b.type = "button"; b.textContent = texto; b.setAttribute("aria-label", `${dice} foto ${n + 1}`); b.onclick = alTocar; div.append(b); };
+      boton("Encuadrar", "Encuadrar", () => void ajustar(n));
+      boton("Quitar", "Quitar", async () => { try { await api(`/api/fotos/${n}`, { method: "DELETE" }); fotos[n] = null; d.encuadres[n] = null; ranuras(); redibujar(); guardar(); } catch (e) { avisar((e as Error).message, true); } });
+    } else { l.append(`Foto ${n + 1}`); div.append(l); }
     i.onchange = async () => {
-      const a = i.files?.[0]; if (!a) return; avisar("Subiendo la foto…"); l.classList.add("subiendo");
-      try { const b = await preparar(a); await api(`/api/fotos/${n}`, { method: "PUT", headers: { "content-type": "image/jpeg" }, body: b }); fotos[n] = await cargarFoto(URL.createObjectURL(b)); lado(true); redibujar(); avisar("Guardado"); } catch (e) { avisar((e as Error).message, true); }
-      ranuras();
+      const a = i.files?.[0]; if (!a) return; avisar("Subiendo la foto…"); l.classList.add("subiendo"); let subida = false;
+      try { const b = await preparar(a); await api(`/api/fotos/${n}`, { method: "PUT", headers: { "content-type": "image/jpeg" }, body: b }); fotos[n] = await cargarFoto(URL.createObjectURL(b)); d.encuadres[n] = null; lado(true); redibujar(); guardar(); subida = true; } catch (e) { avisar((e as Error).message, true); }
+      ranuras(); if (subida) await ajustar(n);
     };
     caja.append(div);
   }
@@ -74,7 +84,7 @@ async function empezar() {
   opciones("color", COLORES, (v, b) => { b.style.background = TINTAS[v].papel; b.style.setProperty("--lamina", TINTAS[v].lamina); b.title = NOMBRES[v]!; b.setAttribute("aria-label", NOMBRES[v]!); b.setAttribute("role", "img"); }, () => lado(false));
   opciones("patron", PATRONES, (v, b) => { b.textContent = NOMBRES[v]!; }, () => lado(false));
   opciones("letra", LETRAS, (v, b) => { b.textContent = NOMBRES[v]!; b.style.fontFamily = /"[^"]+"/.exec(FUENTES[v].css)![0]; b.dataset.letra = v; }, () => lado(false));
-  opciones("marco", MARCOS, (v, b) => { b.textContent = NOMBRES[v]!; }, () => lado(true));
+  opciones("marco", MARCOS, (v, b) => { b.textContent = NOMBRES[v]!; }, () => { lado(true); ranuras(); });
   opciones("musica", MUSICAS, (v, b) => { b.textContent = NOMBRES[v]!; }, () => { musica.tocar(d.musica); window.setTimeout(() => musica.parar(), 9000); });
   ranuras();
 

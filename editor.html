@@ -19,7 +19,7 @@
   <fieldset><legend>Dibujo de la portada</legend><div id="o-patron" class="fichas"></div></fieldset>
   <label class="campo"><span>Título</span><input name="titulo" placeholder="Feliz Navidad"></label>
   <fieldset><legend>Letra del título</legend><div id="o-letra" class="fichas letras"></div></fieldset>
-  <fieldset><legend>Fotos</legend><div id="fotos" class="fotos"></div><p class="ayuda">Hasta 3. Aparecen enmarcadas dentro de la escena.</p></fieldset>
+  <fieldset><legend>Fotos</legend><div id="fotos" class="fotos"></div><p class="ayuda">Hasta 3. Toca «Encuadrar» para mover o acercar cada una.</p></fieldset>
   <fieldset><legend>Marco de las fotos</legend><div id="o-marco" class="fichas"></div></fieldset>
   <label class="campo"><span>¿Para quién es?</span><input name="para" placeholder="Mamá"></label>
   <label class="campo"><span>Tu carta</span><textarea name="carta" rows="6" placeholder="Escribe aquí lo que quieres decirle."></textarea><small data-cuenta="carta"></small></label>
@@ -36,6 +36,14 @@
   <div class="fila"><a id="b-whatsapp" class="boton principal" target="_blank" rel="noopener">Enviar por WhatsApp</a><button id="b-copiar" class="secundario">Copiar enlace</button></div>
   <p id="vistas" class="ayuda"></p>
   <div class="fila"><button id="b-desactivar" class="texto">Desactivar el enlace</button><button class="texto" data-cerrar>Seguir editando</button></div>
+</dialog>
+<dialog id="d-encuadre" class="d-encuadre" aria-labelledby="t-encuadre">
+  <h2 id="t-encuadre">Encuadra tu foto</h2>
+  <p>Arrástrala para moverla. Acércala con dos dedos o con la barra.</p>
+  <canvas id="e-lienzo" tabindex="0" role="img" aria-label="Tu foto en el marco. Con las flechas la mueves y con más y menos la acercas."></canvas>
+  <label class="zoom"><span>Alejar</span><input type="range" id="e-zoom" aria-label="Acercar la foto"><span>Acercar</span></label>
+  <div class="fila"><button type="button" id="e-entera" class="secundario">Foto entera</button><button type="button" id="e-llenar" class="secundario">Llenar marco</button></div>
+  <div class="fila"><button type="button" class="texto" data-cerrar>Cancelar</button><button type="button" id="e-listo" class="principal">Listo</button></div>
 </dialog>
 <dialog id="d-previa" class="d-previa" aria-label="Vista previa"><button data-cerrar class="cerrar">Volver al editor</button></dialog>
 <script type="module" src="/src/editor.ts"></script>

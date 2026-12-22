@@ -10,7 +10,7 @@ export interface Escenario {
   fondo: [string, string]; luz: string; nieve: string;
   piezas: Pieza[];
   regalo: Pieza; carta: { x: number; z: number };
-  fotos: { x: number; z: number; h: number; y?: number; giro?: number }[];
+  fotos: { x: number; z: number; h: number; /** cuelga a esta altura */ y?: number; /** parada, pero levantada para que el letrero no la tape */ alza?: number; giro?: number }[];
   focos: { x: number; y: number; z: number }[];
 }
 
@@ -46,7 +46,7 @@ export const ESCENARIOS: Record<Datos["escena"], Escenario> = {
       { img: "chimenea", x: -1.22, z: 1.7, h: 0.86 },
     ],
     regalo: { img: "regalos", x: 0.1, z: 1.95, h: 0.62, gesto: "salto" }, carta: { x: -0.55, z: 1.95 },
-    fotos: [{ x: -1.2, z: 3.0, h: 0.78, giro: 0.25 }, { x: 1.2, z: 3.0, h: 0.78, giro: -0.25 }, { x: 0, z: 2.95, h: 0.72 }],
+    fotos: [{ x: -1.2, z: 3.0, h: 0.78, giro: 0.25 }, { x: 1.2, z: 3.0, h: 0.78, giro: -0.25 }, { x: 0, z: 2.85, h: 0.72, alza: 0.09 }],
     focos: [{ x: -0.3, y: 0.6, z: 1.6 }, { x: 1.34, y: 1.1, z: 1.75 }],
   },
   santacruz: {
@@ -59,8 +59,8 @@ export const ESCENARIOS: Record<Datos["escena"], Escenario> = {
       { img: "farol", x: 1.3, z: 2.0, h: 1.2, brillo: 0.9 },
       { img: "perezoso", x: -0.92, z: 2.0, h: 0.98, gesto: "vaiven" },
     ],
-    regalo: { img: "regalos", x: 0.72, z: 2.05, h: 0.6, gesto: "salto" }, carta: { x: 0.02, z: 1.75 },
-    fotos: [{ x: -1.2, z: 3.05, h: 0.78, giro: 0.25 }, { x: 1.2, z: 3.05, h: 0.78, giro: -0.25 }, { x: 0, z: 3.0, h: 0.72 }],
+    regalo: { img: "regalos", x: 0.72, z: 2.05, h: 0.6, gesto: "salto" }, carta: { x: 0.02, z: 1.12 },
+    fotos: [{ x: -1.2, z: 3.05, h: 0.78, giro: 0.25 }, { x: 1.2, z: 3.05, h: 0.78, giro: -0.25 }, { x: 0, z: 2.85, h: 0.72, alza: 0.09 }],
     focos: [{ x: 0, y: 0.8, z: 1.6 }, { x: 1.3, y: 1.0, z: 2.2 }],
   },
   pesebre: {
@@ -78,7 +78,7 @@ export const ESCENARIOS: Record<Datos["escena"], Escenario> = {
       { img: "llama", x: -1.18, z: 1.75, h: 0.9, gesto: "vaiven" },
     ],
     regalo: { img: "regalos", x: 0.5, z: 2.1, h: 0.48, gesto: "salto" }, carta: { x: -0.4, z: 2.1 },
-    fotos: [{ x: -1.22, z: 3.05, h: 0.74, giro: 0.25 }, { x: 1.22, z: 3.05, h: 0.74, giro: -0.25 }, { x: 0, z: 3.0, h: 0.68 }],
+    fotos: [{ x: -1.22, z: 3.05, h: 0.74, giro: 0.25 }, { x: 1.22, z: 3.05, h: 0.74, giro: -0.25 }, { x: 0, z: 2.85, h: 0.68, alza: 0.09 }],
     focos: [{ x: 0.06, y: 0.8, z: 1.75 }, { x: 0.1, y: 3.0, z: 0.8 }],
   },
 };

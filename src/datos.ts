@@ -7,6 +7,10 @@ export const MARCOS = ["dorado", "polaroid", "caramelo"] as const;
 export const MUSICAS = ["noche-de-paz", "cascabeles", "feliz-navidad", "ninguna"] as const;
 export const MAX_FOTOS = 3;
 
+/** Qué parte de la foto se ve: el punto que queda al centro (0 a 1) y el zoom (1 = llena el marco, menos = se ve entera). */
+export interface Encuadre { x: number; y: number; z: number }
+export const ZOOM = { min: 0.1, max: 4 } as const;
+
 export interface Datos {
   escena: (typeof ESCENAS)[number];
   color: (typeof COLORES)[number];
@@ -19,16 +23,33 @@ export interface Datos {
   carta: string;
   firma: string;
   sorpresa: string;
+  /** Uno por foto; null = encuadre automático. */
+  encuadres: (Encuadre | null)[];
 }
 
 export const LIMITES = { para: 30, titulo: 26, carta: 900, firma: 40, sorpresa: 160 } as const;
 
 export const INICIAL: Datos = {
   escena: "jengibre", color: "lacre", patron: "copos", letra: "caligrafia", marco: "dorado", musica: "noche-de-paz",
-  para: "", titulo: "Feliz Navidad", carta: "", firma: "", sorpresa: "",
+  para: "", titulo: "Feliz Navidad", carta: "", firma: "", sorpresa: "", encuadres: [null, null, null],
 };
 
 const opciones = { escena: ESCENAS, color: COLORES, patron: PATRONES, letra: LETRAS, marco: MARCOS, musica: MUSICAS } as const;
+
+const entre = (n: unknown, a: number, b: number): n is number => typeof n === "number" && n >= a && n <= b;
+/** Las tarjetas guardadas antes de esta herramienta no traen encuadres: quedan en automático. */
+function validarEncuadres(x: unknown): Datos["encuadres"] | null {
+  if (x === undefined) return Array.from({ length: MAX_FOTOS }, () => null);
+  if (!Array.isArray(x) || x.length !== MAX_FOTOS) return null;
+  const r: Datos["encuadres"] = [];
+  for (const v of x as unknown[]) {
+    if (v === null) { r.push(null); continue; }
+    const e = v as Record<string, unknown>;
+    if (typeof v !== "object" || !entre(e.x, 0, 1) || !entre(e.y, 0, 1) || !entre(e.z, ZOOM.min, ZOOM.max)) return null;
+    r.push({ x: e.x, y: e.y, z: e.z });
+  }
+  return r;
+}
 
 /** Valida lo que llega de fuera. Devuelve null si algo no corresponde. */
 export function validar(x: unknown): Datos | null {
@@ -44,5 +65,6 @@ export function validar(x: unknown): Datos | null {
     if (typeof v !== "string" || v.length > max) return null;
     r[k] = v;
   }
-  return r as unknown as Datos;
+  const encuadres = validarEncuadres(e.encuadres); if (!encuadres) return null;
+  return { ...r, encuadres } as unknown as Datos;
 }
