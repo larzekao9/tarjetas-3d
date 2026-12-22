@@ -1,5 +1,5 @@
 /** Lo que el comprador personaliza. Lo comparten el navegador y el servidor. */
-export const ESCENAS = ["jengibre", "noche", "pesebre"] as const;
+export const ESCENAS = ["jengibre", "noche", "pesebre", "santacruz"] as const;
 export const COLORES = ["lacre", "pino", "medianoche", "uva", "kraft", "nieve"] as const;
 export const PATRONES = ["copos", "rayas", "acebo", "estrellas", "liso"] as const;
 export const LETRAS = ["caligrafia", "clasica", "cuento", "manuscrita"] as const;

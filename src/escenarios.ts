@@ -49,6 +49,20 @@ export const ESCENARIOS: Record<Datos["escena"], Escenario> = {
     fotos: [{ x: -1.2, z: 3.0, h: 0.78, giro: 0.25 }, { x: 1.2, z: 3.0, h: 0.78, giro: -0.25 }, { x: 0, z: 2.95, h: 0.72 }],
     focos: [{ x: -0.3, y: 0.6, z: 1.6 }, { x: 1.34, y: 1.1, z: 1.75 }],
   },
+  santacruz: {
+    nombre: "Navidad en Santa Cruz", frase: "La catedral, las palmeras y calorcito", emblema: "perezoso",
+    fondo: ["#e9a06f", "#1d2a5e"], luz: "#ffcf7a", nieve: "#ffe07a",
+    piezas: [
+      { img: "catedral", x: 0, z: 0.75, h: 2.7, brillo: 0.6 },
+      { img: "palmera", x: -1.32, z: 1.15, h: 2.0, gesto: "vaiven", brillo: 0.3 },
+      { img: "palmera", x: 1.32, z: 1.15, h: 2.0, gesto: "vaiven", brillo: 0.3 },
+      { img: "farol", x: 1.3, z: 2.0, h: 1.2, brillo: 0.9 },
+      { img: "perezoso", x: -0.92, z: 2.0, h: 0.98, gesto: "vaiven" },
+    ],
+    regalo: { img: "regalos", x: 0.72, z: 2.05, h: 0.6, gesto: "salto" }, carta: { x: 0.02, z: 1.75 },
+    fotos: [{ x: -1.2, z: 3.05, h: 0.78, giro: 0.25 }, { x: 1.2, z: 3.05, h: 0.78, giro: -0.25 }, { x: 0, z: 3.0, h: 0.72 }],
+    focos: [{ x: 0, y: 0.8, z: 1.6 }, { x: 1.3, y: 1.0, z: 2.2 }],
+  },
   pesebre: {
     nombre: "Pesebre", frase: "La estrella sobre Belén", emblema: "estrella",
     fondo: ["#e79a5f", "#241d55"], luz: "#ffcf7a", nieve: "#ffe6a6",

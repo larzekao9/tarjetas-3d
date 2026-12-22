@@ -139,7 +139,7 @@ function colina(x: Ctx, base: number, amp: number, color: string, semilla: numbe
 export function cielo(escena: Datos["escena"]): HTMLCanvasElement {
   const [c, x] = lienzo(1024, 1176), r = azar(escena.length * 31), W = 1024, H = 1176;
   const g = x.createLinearGradient(0, 0, 0, H);
-  const paradas = { jengibre: ["#b8323f", "#e58d84", "#f7d6c4"], noche: ["#101c46", "#27428a", "#6f8fc9"], pesebre: ["#1c1a4b", "#6a3a72", "#f0a75f"] }[escena];
+  const paradas = { jengibre: ["#b8323f", "#e58d84", "#f7d6c4"], noche: ["#101c46", "#27428a", "#6f8fc9"], pesebre: ["#1c1a4b", "#6a3a72", "#f0a75f"], santacruz: ["#13214f", "#4b3f86", "#f2925c"] }[escena];
   paradas.forEach((p, i) => g.addColorStop(i / 2, p)); x.fillStyle = g; x.fillRect(0, 0, W, H);
 
   if (escena === "jengibre") {
@@ -159,6 +159,9 @@ export function cielo(escena: Datos["escena"]): HTMLCanvasElement {
     x.fillStyle = "rgba(214,186,120,.35)"; for (const [a, b, q] of [[650, 290, 32], [745, 365, 44], [720, 255, 18], [640, 390, 20]] as const) { x.beginPath(); x.arc(a, b, q, 0, 7); x.fill(); }
     x.fillStyle = "#fff6d8"; for (let i = 0; i < 90; i++) { const a = r() * W, b = r() * 820; if (Math.hypot(a - 700, b - 330) > 200) estrella(x, a, b, 3 + r() * 13, 4, 0.22); }
     colina(x, 800, 60, "#3f63a8", 4); colina(x, 910, 42, "#86a8da", 12); colina(x, 1010, 26, "#dce8f8", 5);
+  } else if (escena === "santacruz") {
+    x.fillStyle = "#ffe9b0"; for (let i = 0; i < 110; i++) estrella(x, r() * W, r() * 620, 2 + r() * 10, 4, 0.2);
+    colina(x, 850, 26, "#2f5a4a", 6); colina(x, 930, 22, "#3f7a58", 3); colina(x, 1020, 18, "#74a869", 8);
   } else {
     x.fillStyle = "#ffe9b0"; for (let i = 0; i < 120; i++) estrella(x, r() * W, r() * 760, 2 + r() * 11, 4, 0.2);
     const haz = x.createLinearGradient(0, 180, 0, 1000); haz.addColorStop(0, "rgba(255,226,140,.6)"); haz.addColorStop(1, "rgba(255,226,140,0)");
@@ -175,7 +178,7 @@ export function cielo(escena: Datos["escena"]): HTMLCanvasElement {
 
 export function suelo(escena: Datos["escena"]): HTMLCanvasElement {
   const [c, x] = lienzo(1024, 1176), r = azar(50);
-  const [a, b] = { jengibre: ["#fff6ee", "#f7d9cb"], noche: ["#eaf2ff", "#b9cff0"], pesebre: ["#f0cd96", "#cf935a"] }[escena] as [string, string];
+  const [a, b] = { jengibre: ["#fff6ee", "#f7d9cb"], noche: ["#eaf2ff", "#b9cff0"], pesebre: ["#f0cd96", "#cf935a"], santacruz: ["#f3dcbc", "#d3a27c"] }[escena] as [string, string];
   const g = x.createRadialGradient(512, 588, 100, 512, 588, 820); g.addColorStop(0, a); g.addColorStop(1, b); x.fillStyle = g; x.fillRect(0, 0, 1024, 1176);
   if (escena === "pesebre") { x.strokeStyle = "rgba(255,240,190,.5)"; x.lineWidth = 3; for (let i = 0; i < 240; i++) { const p = r() * 1024, q = r() * 1176, t = r() * 3; x.beginPath(); x.moveTo(p, q); x.lineTo(p + Math.cos(t) * 30, q + Math.sin(t) * 14); x.stroke(); } }
   else { x.fillStyle = "rgba(255,255,255,.9)"; for (let i = 0; i < 260; i++) { x.beginPath(); x.arc(r() * 1024, r() * 1176, 1 + r() * 4, 0, 7); x.fill(); } }
