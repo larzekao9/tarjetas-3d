@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#15463a">
+<link rel="icon" href="/icono.svg" type="image/svg+xml">
+<title>Crea tu tarjeta de Navidad</title>
+</head>
+<body class="taller">
+<section class="mesa" aria-label="Vista de tu tarjeta">
+  <div id="escena" class="escena"></div>
+  <div class="mesa-botones"><button id="b-lado">Ver la portada</button><button id="b-noche" aria-pressed="false">Apagar la luz</button></div>
+</section>
+<form id="panel" class="panel" autocomplete="off">
+  <header><h1>Crea tu tarjeta</h1><p id="estado" role="status">Cargando…</p></header>
+  <fieldset><legend>Escenario</legend><div id="o-escena" class="escenas"></div></fieldset>
+  <fieldset><legend>Color de la tarjeta</legend><div id="o-color" class="colores"></div></fieldset>
+  <fieldset><legend>Dibujo de la portada</legend><div id="o-patron" class="fichas"></div></fieldset>
+  <label class="campo"><span>Título</span><input name="titulo" placeholder="Feliz Navidad"></label>
+  <fieldset><legend>Letra del título</legend><div id="o-letra" class="fichas letras"></div></fieldset>
+  <fieldset><legend>Fotos</legend><div id="fotos" class="fotos"></div><p class="ayuda">Hasta 3. Aparecen enmarcadas dentro de la escena.</p></fieldset>
+  <fieldset><legend>Marco de las fotos</legend><div id="o-marco" class="fichas"></div></fieldset>
+  <label class="campo"><span>¿Para quién es?</span><input name="para" placeholder="Mamá"></label>
+  <label class="campo"><span>Tu carta</span><textarea name="carta" rows="6" placeholder="Escribe aquí lo que quieres decirle."></textarea><small data-cuenta="carta"></small></label>
+  <label class="campo"><span>Firma</span><input name="firma" placeholder="Con cariño, Ana"></label>
+  <label class="campo"><span>Regalo sorpresa</span><textarea name="sorpresa" rows="2" placeholder="Nos vemos el 24, ya compré el pasaje."></textarea><small data-cuenta="sorpresa"></small></label>
+  <p class="ayuda">Aparece cuando la persona abre los regalos de la escena. Si lo dejas vacío, los regalos no se muestran.</p>
+  <fieldset><legend>Música</legend><div id="o-musica" class="fichas"></div></fieldset>
+  <footer class="acciones"><button type="button" id="b-previa" class="secundario">Vista previa</button><button type="submit" class="principal">Obtener el enlace</button></footer>
+</form>
+<dialog id="d-enlace" class="d-enlace" aria-labelledby="t-enlace">
+  <h2 id="t-enlace">Tu tarjeta está lista para regalar</h2>
+  <p>Envía este enlace. Quien lo abra verá la tarjeta sin necesidad de PIN.</p>
+  <input id="enlace" readonly aria-label="Enlace de la tarjeta">
+  <div class="fila"><a id="b-whatsapp" class="boton principal" target="_blank" rel="noopener">Enviar por WhatsApp</a><button id="b-copiar" class="secundario">Copiar enlace</button></div>
+  <p id="vistas" class="ayuda"></p>
+  <div class="fila"><button id="b-desactivar" class="texto">Desactivar el enlace</button><button class="texto" data-cerrar>Seguir editando</button></div>
+</dialog>
+<dialog id="d-previa" class="d-previa" aria-label="Vista previa"><button data-cerrar class="cerrar">Volver al editor</button></dialog>
+<script type="module" src="/src/editor.ts"></script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+[Unit]
+Description=Tarjetas navidenas 3D
+After=network.target plataforma-validador.service
+
+[Service]
+Type=simple
+User=tarjetas
+Group=tarjetas
+WorkingDirectory=/srv/tarjetas-navidenas/app
+EnvironmentFile=/etc/tarjetas-navidenas/tarjetas.env
+ExecStart=/usr/bin/node --disable-warning=ExperimentalWarning servidor/index.ts
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=15
+StateDirectory=tarjetas-navidenas
+StateDirectoryMode=0700
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+UMask=0077
+SyslogIdentifier=tarjetas-navidenas
+
+[Install]
+WantedBy=multi-user.target

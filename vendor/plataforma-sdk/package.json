@@ -1,0 +1,21 @@
+{
+  "name": "@plataforma/sdk",
+  "version": "0.1.0",
+  "description": "Librería que usan los productos para verificar tokens de acceso (fase 4).",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "dependencies": {
+    "jose": "^6.2.16"
+  }
+}

@@ -1,0 +1,52 @@
+// Levanta plataforma-accesos y las tarjetas en esta computadora con una base NUEVA y aislada (.prueba/).
+// No usa la base real ni los .env.local de la plataforma: todas las variables se pasan aquí.
+// Uso: node herramientas/prueba-local.mjs      Ctrl+C lo apaga. Para empezar de cero, apágalo y borra la carpeta .prueba
+import { execFileSync, spawn, spawnSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+
+const RAIZ = join(import.meta.dirname, ".."), P = join(RAIZ, "..", "plataforma-accesos"), D = join(RAIZ, ".prueba"), PG = join(D, "pg"), PUERTO = "54340", BD = "prueba";
+const LANG = { ...process.env, LC_ALL: "C", LANG: "C" }, sh = (c, a, o = {}) => execFileSync(c, a, { env: LANG, stdio: ["ignore", "pipe", "pipe"], encoding: "utf8", ...o });
+const sql = (db, ...a) => sh("psql", ["-h", "127.0.0.1", "-p", PUERTO, "-U", "postgres", "-d", db, "-v", "ON_ERROR_STOP=1", "-qtA", ...a]);
+const viva = () => spawnSync("pg_isready", ["-h", "127.0.0.1", "-p", PUERTO], { env: LANG }).status === 0;
+mkdirSync(D, { recursive: true, mode: 0o700 });
+
+const archivo = join(D, "secretos.json"), azar = (n) => randomBytes(n).toString("base64");
+const nueva = !existsSync(archivo);
+const s = nueva ? { gestion: randomBytes(18).toString("base64url"), validador: randomBytes(18).toString("base64url"), sesion: azar(40), datos: azar(32), indice: azar(32), eventos: azar(40), pin: azar(40), cron: azar(40), maestra: azar(32), admin: randomBytes(9).toString("base64url") } : JSON.parse(readFileSync(archivo, "utf8"));
+
+if (!existsSync(join(PG, "PG_VERSION"))) sh("initdb", ["-D", PG, "-U", "postgres", "--auth=trust", "--locale=C", "-E", "UTF8"]);
+if (!viva()) { mkdirSync("/tmp/tn-pg", { recursive: true }); execFileSync("pg_ctl", ["-D", PG, "-w", "-l", join(D, "pg.log"), "-o", `-p ${PUERTO} -c listen_addresses=127.0.0.1 -k /tmp/tn-pg`, "start"], { env: LANG, stdio: "ignore" }); }
+
+const url = (rol) => `postgres://${rol}_app:${s[rol]}@127.0.0.1:${PUERTO}/${BD}`, comun = { PATH: process.env.PATH, HOME: process.env.HOME, NEXT_TELEMETRY_DISABLED: "1" };
+const G = { ...comun, GESTION_DATABASE_URL: url("gestion"), GESTION_DB_POOL_MAX: "5", GESTION_SESION_SECRETO: s.sesion, GESTION_CLAVE_DATOS: s.datos, GESTION_CLAVE_INDICE: s.indice, EVENTOS_HMAC_SECRETO: s.eventos, PIN_HMAC_SECRETO: s.pin, CRON_SECRET: s.cron, VALIDADOR_URL: "http://localhost:3001", VALIDADOR_URL_PUBLICA: "" };
+const V = { ...comun, VALIDADOR_DATABASE_URL: url("validador"), VALIDADOR_DB_POOL_MAX: "5", PIN_HMAC_SECRETO: s.pin, EVENTOS_HMAC_SECRETO: s.eventos, VALIDADOR_CLAVE_MAESTRA: s.maestra, VALIDADOR_ISSUER: "http://localhost:3001", GESTION_URL: "http://localhost:3100", METRICAS_TOKEN: "", PORT: "3001" };
+
+if (nueva) {
+  sql("postgres", "-c", `CREATE DATABASE ${BD}`);
+  for (const f of ["gestion/migraciones/0000_roles", "gestion/migraciones/0001_gestion", "gestion/migraciones/0002_staff_e_idempotencia", "gestion/migraciones/0003_producto_pin", "gestion/migraciones/0004_limites_ritmo", "validador/migraciones/0001_validacion", "validador/migraciones/0002_validador_fase3", "validador/migraciones/0003_limites_ritmo", "gestion/migraciones/9999_grants"]) sql(BD, "-f", join(P, `${f}.sql`));
+  for (const r of ["gestion", "validador"]) sql("postgres", "-c", `CREATE ROLE ${r}_app LOGIN PASSWORD '${s[r]}' IN ROLE rol_${r}`);
+  sh(process.execPath, ["--import", "tsx", "scripts/crear-administrador.ts", "admin", "Administrador de prueba"], { cwd: P, env: { ...G, ADMIN_CLAVE: s.admin } });
+  writeFileSync(archivo, JSON.stringify(s, null, 1), { mode: 0o600 });
+  writeFileSync(join(D, "ENTRAR.txt"), `Panel de prueba: http://localhost:3100\nUsuario: admin\nContraseña: ${s.admin}\n`, { mode: 0o600 });
+}
+
+const llave = join(D, "llave.txt"), hijos = new Map();
+const lanzar = (nombre, args, cwd, env) => {
+  const h = spawn(process.execPath, args, { cwd, env, stdio: ["ignore", "pipe", "pipe"] }); hijos.set(nombre, h);
+  for (const f of [h.stdout, h.stderr]) f.on("data", (b) => { for (const l of String(b).split("\n")) if (l.trim() && !l.includes('"nivel":"info"')) console.log(`[${nombre}] ${l}`); });
+  h.on("exit", (c) => { if (!apagando) console.log(`[${nombre}] terminó (${c})`); });
+};
+let apagando = false;
+const apagar = () => { if (apagando) return; apagando = true; for (const h of hijos.values()) h.kill("SIGTERM"); setTimeout(() => { spawnSync("pg_ctl", ["-D", PG, "-m", "fast", "stop"], { env: LANG }); process.exit(0); }, 1500); };
+process.on("SIGINT", apagar); process.on("SIGTERM", apagar);
+
+lanzar("validador", ["--import", "tsx", "src/servidor.ts"], join(P, "validador"), V);
+lanzar("panel", [join(P, "gestion/node_modules/next/dist/bin/next"), "start", "-H", "127.0.0.1", "-p", "3100"], join(P, "gestion"), G);
+lanzar("outbox", ["--import", "tsx", "scripts/outbox-local.ts"], P, G);
+const tarjetas = () => { console.log("[tarjetas] llave encontrada"); lanzar("tarjetas", ["--disable-warning=ExperimentalWarning", "servidor/index.ts"], RAIZ, { ...comun, PORT: "3200", URL_PUBLICA: "http://localhost:3200", DATOS_DIR: join(D, "datos"), VALIDADOR_URL: "http://localhost:3001", VALIDADOR_ISSUER: "http://localhost:3001", PRODUCTO_SLUG: "tarjetas-navidenas", PRODUCTO_API_KEY: readFileSync(llave, "utf8").trim() }); };
+if (existsSync(llave)) tarjetas();
+else { console.log("Falta la llave del producto: regístralo en el panel y guarda la llave en .prueba/llave.txt"); const r = setInterval(() => { if (existsSync(llave) && readFileSync(llave, "utf8").startsWith("pak_")) { clearInterval(r); tarjetas(); } }, 1000); }
+console.log("El producto se registra con: PIN dentro del producto, URL base del enlace http://localhost:3200/acceso");
+console.log("Usuario y contraseña del panel: .prueba/ENTRAR.txt");

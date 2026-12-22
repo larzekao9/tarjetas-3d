@@ -1,0 +1,13 @@
+node_modules/
+dist/
+datos/
+.env
+.env.*
+!.env.example
+.DS_Store
+.prueba/
+# Solo en mi computadora
+arte-original/
+referencias/
+PROPUESTA.md
+.claude/

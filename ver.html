@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#15463a">
+<link rel="icon" href="/icono.svg" type="image/svg+xml">
+<title>Tienes una tarjeta de Navidad</title>
+</head>
+<body class="regalo">
+<main id="escena" class="escena" aria-label="Tarjeta de Navidad en 3D"></main>
+<p id="pista" class="pista" role="status">Preparando tu tarjeta…</p>
+<button id="tocar" class="tocar" hidden></button>
+<nav id="controles" class="controles" hidden aria-label="Opciones de la tarjeta">
+  <button id="b-carta" class="principal">Leer la carta</button>
+  <button id="b-regalo" hidden>Abrir el regalo</button>
+  <button id="b-noche" aria-pressed="false">Apagar la luz</button>
+  <button id="b-nieve">Agitar la nieve</button>
+  <button id="b-musica" aria-pressed="true">Música</button>
+  <button id="b-cerrar">Cerrar la tarjeta</button>
+</nav>
+<dialog id="d-carta" class="d-carta" aria-label="Carta"><article class="hoja"><h1 id="c-para"></h1><div id="c-texto"></div><p id="c-firma" class="firma"></p></article><button class="cerrar" data-cerrar>Volver a la tarjeta</button></dialog>
+<dialog id="d-regalo" class="d-regalo" aria-label="Regalo sorpresa"><article><h1>¡Sorpresa!</h1><p id="r-texto"></p></article><button class="cerrar" data-cerrar>Volver a la tarjeta</button></dialog>
+<dialog id="d-foto" class="d-foto" aria-label="Foto"><div id="f-marco"></div><button class="cerrar" data-cerrar>Volver a la tarjeta</button></dialog>
+<script type="module" src="/src/ver.ts"></script>
+</body>
+</html>
