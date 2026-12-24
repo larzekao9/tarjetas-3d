@@ -102,6 +102,8 @@ async function empezar() {
   let muestraMusica = 0;
   $("o-musica").querySelectorAll("input").forEach((i, n) => { i.onclick = () => { window.clearTimeout(muestraMusica); musica.tocar(MUSICAS[n]!); muestraMusica = window.setTimeout(() => musica.parar(), 9000); }; });
   ranuras();
+  // Varios navegadores de Android no tienen selector de fotos y arman un menú sin «Galería». La página no puede agregarla: solo explicar dónde está.
+  $("ayuda-android").hidden = !/Android/i.test(navigator.userAgent);
 
   for (const k of ["titulo", "para", "carta", "firma", "sorpresa"] as const) {
     const c = panel.elements.namedItem(k) as HTMLInputElement, cuenta = panel.querySelector(`[data-cuenta="${k}"]`), contar = () => { if (cuenta) cuenta.textContent = `${c.value.length} de ${LIMITES[k]}`; };
