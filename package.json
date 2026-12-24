@@ -13,7 +13,7 @@
     "build": "tsc --noEmit && vite build",
     "start": "node servidor/index.ts",
     "typecheck": "tsc --noEmit",
-    "test": "node --test 'servidor/**/*.test.ts'"
+    "test": "node --test 'servidor/**/*.test.ts' 'src/**/*.test.ts'"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.13",

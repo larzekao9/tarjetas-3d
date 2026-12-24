@@ -51,19 +51,25 @@ export class Tarjeta {
   private obs: ResizeObserver;
   private vivo = true;
   private tl: gsap.core.Timeline | null = null;
+  private tactil = matchMedia("(pointer: coarse)").matches;
+  private vuelta = 0;
+  private nocheVista = -1;
+  /** Nitidez actual. Baja sola si el teléfono no alcanza a dibujar con fluidez. */
+  private nitidez = Math.min(devicePixelRatio, 2);
+  private ritmo = { activo: false, n: 0, suma: 0, antes: 0, previa: 0, ultimo: 0 };
+  private matConfeti = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.4, metalness: 0.35 });
   onToque: (t: Toque) => void = () => {};
 
   private caja: HTMLElement;
   constructor(caja: HTMLElement) {
     this.caja = caja;
-    const tactil = matchMedia("(pointer: coarse)").matches;
     this.r = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
-    this.r.setPixelRatio(Math.min(devicePixelRatio, 2)); this.r.shadowMap.enabled = true; this.r.shadowMap.type = THREE.PCFShadowMap;
+    this.r.setPixelRatio(this.nitidez); this.r.shadowMap.enabled = true; this.r.shadowMap.type = THREE.PCFShadowMap;
     this.r.toneMapping = THREE.NeutralToneMapping; this.r.domElement.style.touchAction = "none";
     caja.append(this.r.domElement);
     const pm = new THREE.PMREMGenerator(this.r); this.s.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; this.s.environmentIntensity = 0.4; pm.dispose();
 
-    this.sol.position.set(-3.2, 7.5, 7.5); this.sol.target.position.set(0, 1, 1); this.sol.castShadow = true; this.sol.shadow.mapSize.setScalar(tactil ? 1024 : 2048);
+    this.sol.position.set(-3.2, 7.5, 7.5); this.sol.target.position.set(0, 1, 1); this.sol.castShadow = true; this.sol.shadow.mapSize.setScalar(this.tactil ? 1024 : 2048);
     Object.assign(this.sol.shadow.camera, { left: -4.5, right: 4.5, top: 5, bottom: -4, near: 1, far: 22 }); this.sol.shadow.bias = -0.0006; this.sol.shadow.normalBias = 0.02; this.sol.shadow.radius = 5;
     this.s.add(this.sol, this.sol.target, this.cieloLuz, this.raiz);
 
@@ -135,6 +141,37 @@ export class Tarjeta {
     hay.forEach((i, k) => { const f = sitios[k]!, foto = fotos[i] ?? null; if (foto || huecos) this.poner({ img: "", ...f, ...(f.alza ? { y: f.alza } : {}), gesto: f.y ? "vaiven" : "quieto" }, enmarcar(foto, d.marco, i + 1, d.encuadres[i]), { tipo: "foto", n: i }); });
     // La sorpresa solo existe si el comprador la escribió (en el editor siempre se ve).
     const regalo = this.items.find((i) => i.toque.tipo === "regalo"); if (regalo) regalo.malla.userData.oculto = !huecos && !d.sorpresa.trim();
+  }
+
+  /**
+   * Sube las imágenes y prepara los efectos antes de abrir. Las piezas están ocultas con la tarjeta cerrada: sin esto,
+   * el teléfono hacía ese trabajo en plena animación y se trababa.
+   */
+  async calentar(): Promise<void> {
+    const respiro = () => new Promise<void>((si) => window.setTimeout(si, 0));
+    for (const i of [...this.items]) for (const t of [i.malla.material.map, i.malla.material.emissiveMap]) if (t && this.vivo && this.items.includes(i)) { this.r.initTexture(t); await respiro(); }
+    if (!this.vivo) return;
+    const papelito = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.01, 0.01), this.matConfeti, 1); papelito.setMatrixAt(0, new THREE.Matrix4()); papelito.setColorAt(0, new THREE.Color()); papelito.frustumCulled = false; this.s.add(papelito);
+    const mostrarTodo = () => { for (const o of [...this.items.map((i) => i.malla), this.guirnalda, this.s.getObjectByName("mesa")!]) o.visible = true; };
+    mostrarTodo(); await this.r.compileAsync(this.s, this.cam).catch(() => {});
+    if (this.vivo) {
+      // Un dibujo completo, sombras incluidas, y enseguida el cuadro normal encima: no llega a verse.
+      mostrarTodo(); this.r.shadowMap.needsUpdate = true; this.r.render(this.s, this.cam); this.s.remove(papelito); this.vuelta = 0; this.cuadro(performance.now());
+      this.ritmo.activo = true;
+    }
+    papelito.geometry.dispose(); papelito.dispose();
+  }
+  /** Detiene el dibujo mientras otra cosa tapa la escena. */
+  pausar(si: boolean) { this.ritmo.ultimo = 0; this.r.setAnimationLoop(si ? null : (t) => this.cuadro(t)); }
+
+  /** Si va lento, baja la nitidez. Si bajarla no ayuda (ahorro de batería a 30 cuadros), la devuelve y no insiste. */
+  private vigilar(ms: number) {
+    const q = this.ritmo, d = ms - q.ultimo; q.ultimo = ms; if (!q.activo || d <= 0 || d > 120) return;
+    q.suma += d; if (++q.n < 45) return;
+    const medio = q.suma / q.n; q.n = q.suma = 0;
+    const poner = (n: number) => { this.nitidez = n; this.r.setPixelRatio(n); };
+    if (q.antes && medio > q.antes * 0.92) { poner(q.previa); q.activo = false; return; }
+    if (medio > 22 && this.nitidez > 1) { q.antes = medio; q.previa = this.nitidez; poner(Math.max(1, this.nitidez * 0.75)); } else q.antes = 0;
   }
 
   private quitar(cual: (i: Item) => boolean) {
@@ -238,7 +275,7 @@ export class Tarjeta {
 
   confeti() {
     if (this.confetis || suave()) return;
-    const n = 170, m = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.085, 0.13), new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.4, metalness: 0.35 }), n), v = new Float32Array(n * 7);
+    const n = 170, m = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.085, 0.13), this.matConfeti, n), v = new Float32Array(n * 7);
     const o = this.items.find((i) => i.toque.tipo === "regalo")!.p, c = new THREE.Color(), tonos = ["#d8313f", "#f2c14e", "#2f8f5b", "#ffffff", "#6db7e0"];
     for (let i = 0; i < n; i++) { const a = Math.random() * 6.3, q = 0.5 + Math.random() * 1.7; v.set([o.x, o.h, o.z, Math.cos(a) * q, 4 + Math.random() * 3.2, Math.sin(a) * q * 0.7, Math.random() * 9], i * 7); m.setColorAt(i, c.set(tonos[i % 5]!)); }
     m.frustumCulled = false; this.s.add(m); this.confetis = { m, v, t: 0 };
@@ -281,6 +318,9 @@ export class Tarjeta {
   }
 
   private cuadro(ms: number) {
+    this.vigilar(ms);
+    // En el teléfono las sombras se recalculan un cuadro sí y uno no: es lo más caro de la escena y no se nota.
+    if (this.tactil) { this.r.shadowMap.autoUpdate = false; if (this.vuelta++ % 2 === 0) this.r.shadowMap.needsUpdate = true; }
     this.reloj.update(ms); const dt = Math.min(this.reloj.getDelta(), 0.05), t = this.reloj.getElapsed(), e = this.e, q = suave() ? 0 : 1;
     const ang = (e.apertura * Math.PI) / 2, sn = Math.sin(ang), cs = Math.cos(ang); this.tapa.rotation.x = ang;
     for (const i of this.items) {
@@ -300,7 +340,7 @@ export class Tarjeta {
     this.focosMat.forEach((m, i) => (m.emissiveIntensity = (0.45 + e.noche * 1.9) * (0.62 + 0.38 * Math.sin(t * 2.3 * q + i * 1.57))));
     this.velas.forEach((l, i) => (l.intensity = e.apertura * (0.8 + e.noche * 1.5) * (1 + Math.sin(t * 7 * q + i * 3) * 0.05)));
     this.halos.forEach((h, i) => (h.material.opacity = e.apertura * (0.04 + e.noche * 0.26) * (1 + Math.sin(t * 1.9 * q + i) * 0.12)));
-    this.sol.intensity = 2.6 - e.noche * 2.35; this.cieloLuz.intensity = 1.2 - e.noche * 0.86; this.s.environmentIntensity = 0.42 - e.noche * 0.34; this.caja.style.setProperty("--noche", e.noche.toFixed(3));
+    this.sol.intensity = 2.6 - e.noche * 2.35; this.cieloLuz.intensity = 1.2 - e.noche * 0.86; this.s.environmentIntensity = 0.42 - e.noche * 0.34; if (e.noche !== this.nocheVista) { this.nocheVista = e.noche; this.caja.style.setProperty("--noche", e.noche.toFixed(3)); }
 
     const pos = this.nieve.geometry.attributes.position as THREE.BufferAttribute, a = pos.array as Float32Array;
     if (q && (this.nieve.material as THREE.Material).opacity > 0) {
@@ -328,7 +368,7 @@ export class Tarjeta {
     const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d")!, [a, b] = ESCENARIOS[this.datos.escena].fondo, g = x.createRadialGradient(w / 2, h * 0.42, 0, w / 2, h * 0.42, Math.max(w, h) * 0.75);
     g.addColorStop(0, a); g.addColorStop(1, b); x.fillStyle = g; x.fillRect(0, 0, w, h);
     this.r.setPixelRatio(1); this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); this.encuadrar(0); this.orbita.enabled = false; this.cuadro(performance.now()); x.drawImage(this.r.domElement, 0, 0, w, h);
-    this.r.setPixelRatio(Math.min(devicePixelRatio, 2)); this.medir(); this.orbita.enabled = this.abierta;
+    this.r.setPixelRatio(this.nitidez); this.medir(); this.orbita.enabled = this.abierta;
     return new Promise((si) => c.toBlob((q) => si(q!), "image/jpeg", calidad));
   }
 

@@ -102,12 +102,14 @@ export function crearApp(o: Opciones) {
   }));
 
   // ───────── Quien recibe el regalo: solo el enlace ─────────
+  // Con el tamaño declarado, WhatsApp y las demás aplicaciones muestran la imagen grande desde el primer envío.
+  const imagenOg = (n: string, alt: string) => `<meta property="og:image" content="${escapar(o.urlPublica)}/previa/${n}.jpg"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${alt}"><meta property="og:type" content="website"><meta property="og:locale" content="es_BO"><meta name="twitter:card" content="summary_large_image">`;
   const codigoValido = (s: string) => /^[A-Za-z0-9_-]{22}$/.test(s);
   app.get("/t/:codigo", (c) => {
     const k = c.req.param("codigo"), t = codigoValido(k) ? o.base.porCodigo(k) : null;
     if (!t) return c.html(aviso("Esta tarjeta ya no está disponible", "Revisa que copiaste el enlace completo o pídele uno nuevo a quien te la envió."), 404);
     // La vista previa de WhatsApp no revela el mensaje ni quién la manda.
-    const og = `<meta name="robots" content="noindex"><meta property="og:title" content="Tienes una tarjeta de Navidad"><meta property="og:description" content="Tócala para romper el sello y abrirla."><meta property="og:image" content="${escapar(o.urlPublica)}/previa/${t.datos.escena}.jpg"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image">`;
+    const og = `<meta name="robots" content="noindex"><meta property="og:title" content="Tienes una tarjeta de Navidad 🎁"><meta property="og:description" content="Rompe el sello y ábrela: se levanta en 3D.">${imagenOg(`regalo-${t.datos.escena}`, "Un sobre navideño cerrado con un sello rojo")}`;
     return c.html(pagina("ver").replace("</head>", `${og}</head>`));
   });
   app.get("/api/t/:codigo", (c) => {
@@ -125,7 +127,7 @@ export function crearApp(o: Opciones) {
   // La demo usa la misma página que abre quien recibe un regalo: la marca y el botón de compra se agregan solo aquí.
   app.get("/muestra/:escena", (c) => {
     const titulo = "Cerquita: tarjetas de Navidad en 3D", texto = "Esta Navidad, felicita distinto. Una tarjeta 3D con música y una carta tuya. Bs 20.";
-    const og = `<meta name="description" content="${texto}"><meta property="og:title" content="${titulo}"><meta property="og:description" content="${texto}"><meta property="og:image" content="${escapar(o.urlPublica)}/previa/jengibre.jpg"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image">`;
+    const og = `<meta name="description" content="${texto}"><meta property="og:title" content="${titulo}"><meta property="og:description" content="${texto}">${imagenOg("jengibre", "Tarjeta de Navidad en 3D abierta")}`;
     const comprar = telefono ? `<a class="boton principal" id="b-comprar" target="_blank" rel="noopener" href="https://wa.me/${telefono}?text=${encodeURIComponent("Hola, quiero comprar la Tarjeta de Navidad 3D")}">Comprar por Bs 20</a>` : "";
     return c.html(pagina("ver").replace(/<title>.*?<\/title>/, `<title>${titulo}</title>`).replace("</head>", `${og}</head>`).replace("<main", `<header class="compra"><strong class="marca"><img src="/arte/frutilla.svg" alt="" width="48" height="50">Cerquita</strong>${comprar}</header>\n<main`));
   });

@@ -1,0 +1,32 @@
+<!doctype html>
+<!-- Dibuja las miniaturas que se ven al enviar una tarjeta (public/previa/regalo-<escenario>.jpg, 1200×630).
+     Con `pnpm dev`: http://localhost:5173/herramientas/miniaturas.html?escena=jengibre  → captura el lienzo y guárdalo como JPG.
+     No lleva fotos ni nombres: solo el sobre cerrado, para no arruinar la sorpresa. -->
+<meta charset="utf-8"><body style="margin:0"><canvas id="c" width="1200" height="630" style="display:block"></canvas>
+<script type="module">
+import "@fontsource/great-vibes";
+import "@fontsource/caveat/400.css";
+import { ESCENARIOS } from "/src/escenarios.ts";
+import { azar, cargarFuentes, copo, estrella, fibra, lienzo } from "/src/papel.ts";
+import { imagen } from "/src/tarjeta.ts";
+const LADOS = { jengibre: ["pino-menta", "galleta", "regalos", "pino"], noche: ["pino", "muneco", "regalos", "farol"], pesebre: ["angel", "llama", "regalos", "estrella"], santacruz: ["palmera", "perezoso", "regalos", "palmera"] };
+const escena = new URLSearchParams(location.search).get("escena") ?? "jengibre", x = document.getElementById("c").getContext("2d"), [a, b] = ESCENARIOS[escena].fondo, r = azar(11);
+await cargarFuentes(); await document.fonts.load('40px "Great Vibes"', "ti");
+const g = x.createRadialGradient(600, 290, 40, 600, 290, 800); g.addColorStop(0, a); g.addColorStop(1, b); x.fillStyle = g; x.fillRect(0, 0, 1200, 630);
+x.strokeStyle = "rgba(255,255,255,.38)"; for (let i = 0; i < 34; i++) copo(x, r() * 1200, r() * 630, 9 + r() * 24, r() * 6);
+const [fi, fl, rg, fd] = await Promise.all(LADOS[escena].map(imagen));
+const pieza = (img, cx, base, alto, giro = 0, espejo = false) => { const w = img.width * alto / img.height; x.save(); x.translate(cx, base); x.rotate(giro); if (espejo) x.scale(-1, 1); x.shadowColor = "rgba(30,5,10,.38)"; x.shadowBlur = 20; x.shadowOffsetY = 9; x.drawImage(img, -w / 2, -alto, w, alto); x.restore(); };
+const vuela = escena === "pesebre";
+pieza(fi, 205, vuela ? 330 : 575, vuela ? 270 : 450, -.03); pieza(fd, 1000, vuela ? 290 : 575, vuela ? 240 : 465, .03, escena === "santacruz");
+// Sobre
+const [s, y] = lienzo(700, 470); y.fillStyle = "#f5e6cb"; y.beginPath(); y.roundRect(0, 0, 700, 470, 10); y.fill(); y.save(); y.clip(); fibra(y, .2);
+for (let i = -1; i < 20; i++) { y.fillStyle = ["#c01f30", "#fbf4e6", "#1d6a4e", "#fbf4e6"][(i + 4) % 4]; const q = i * 40; y.beginPath(); y.moveTo(q, 470); y.lineTo(q + 40, 470); y.lineTo(q + 64, 444); y.lineTo(q + 24, 444); y.fill(); }
+y.shadowColor = "rgba(90,50,10,.45)"; y.shadowBlur = 16; y.shadowOffsetY = 5; y.fillStyle = "#edcf9f"; y.beginPath(); y.moveTo(-4, -4); y.lineTo(350, 232); y.lineTo(704, -4); y.fill(); y.restore();
+y.textAlign = "center"; y.fillStyle = "#6b2a20"; y.font = '100px "Great Vibes"'; y.fillText("Para ti", 350, 400);
+x.save(); x.translate(600, 318); x.rotate(-.025); x.shadowColor = "rgba(30,5,10,.5)"; x.shadowBlur = 42; x.shadowOffsetY = 20; x.drawImage(s, -350, -235);
+x.translate(0, -8); const cera = x.createRadialGradient(-24, -28, 6, 0, 0, 84); cera.addColorStop(0, "#ea4452"); cera.addColorStop(.55, "#c11626"); cera.addColorStop(1, "#8c0b18");
+x.fillStyle = cera; x.shadowBlur = 16; x.shadowOffsetY = 7; x.beginPath(); for (let i = 0; i <= 90; i++) { const t = i / 90 * Math.PI * 2, q = 74 + Math.sin(t * 7) * 3 + Math.sin(t * 4 + 1) * 3; x.lineTo(Math.cos(t) * q, Math.sin(t) * q); } x.fill();
+x.shadowColor = "transparent"; x.strokeStyle = "rgba(90,0,10,.5)"; x.lineWidth = 4; x.beginPath(); x.arc(0, 0, 54, 0, 7); x.stroke(); x.fillStyle = "#f3cd78"; estrella(x, 0, 2, 40, 5, .45); x.restore();
+pieza(fl, 272, 608, 250, -.04); pieza(rg, 935, 612, 215, .02);
+document.title = "listo";
+</script>

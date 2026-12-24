@@ -31,11 +31,11 @@
 </form>
 <dialog id="d-enlace" class="d-enlace" aria-labelledby="t-enlace">
   <h2 id="t-enlace">Tu tarjeta está lista para regalar</h2>
-  <p>Envía este enlace. Quien lo abra verá la tarjeta sin necesidad de PIN.</p>
-  <input id="enlace" readonly aria-label="Enlace de la tarjeta">
-  <div class="fila"><a id="b-whatsapp" class="boton principal" target="_blank" rel="noopener">Enviar por WhatsApp</a><button id="b-copiar" class="secundario">Copiar enlace</button></div>
+  <label class="campo"><span>Este es el mensaje que se envía. Puedes cambiarlo.</span><textarea id="mensaje" rows="9"></textarea></label>
+  <div class="fila"><a id="b-whatsapp" autofocus class="boton principal" target="_blank" rel="noopener">Enviar por WhatsApp</a><button id="b-compartir" class="secundario" hidden>Otra aplicación</button><button id="b-copiar" class="secundario">Copiar mensaje</button></div>
+  <p class="ayuda">Quien abra el enlace verá la tarjeta sin necesidad de PIN.</p>
   <p id="vistas" class="ayuda"></p>
-  <div class="fila"><button id="b-desactivar" class="texto">Desactivar el enlace</button><button class="texto" data-cerrar>Seguir editando</button></div>
+  <div class="fila"><button id="b-solo-enlace" class="texto">Copiar solo el enlace</button><button id="b-desactivar" class="texto">Desactivar el enlace</button><button class="texto" data-cerrar>Seguir editando</button></div>
 </dialog>
 <dialog id="d-encuadre" class="d-encuadre" aria-labelledby="t-encuadre">
   <h2 id="t-encuadre">Encuadra tu foto</h2>

@@ -25,7 +25,7 @@ async function empezar() {
   dialogos();
   let t: Tarjeta; try { t = new Tarjeta($("escena")); } catch { sinWebgl($("escena")); pista.hidden = true; return; }
   const [{ datos, fotos }] = await Promise.all([traer(), cargarFuentes()]);
-  await t.actualizar(datos, fotos); t.mostrar(false); t.ponerSobre(datos.para); escribir(datos);
+  await t.actualizar(datos, fotos); t.mostrar(false); t.ponerSobre(datos.para); escribir(datos); await t.calentar(); musica.preparar();
 
   const espera = (texto: string, boton: string) => new Promise<void>((si) => {
     pista.textContent = texto; pista.hidden = false; tocar.setAttribute("aria-label", boton); tocar.hidden = false; tocar.onclick = () => { tocar.hidden = true; pista.hidden = true; si(); };
@@ -57,7 +57,7 @@ async function empezar() {
     await espera(primera ? "Ahora ábrela" : "Tócala para abrirla otra vez", "Abrir la tarjeta");
     if (!musica.sonando && bm.getAttribute("aria-pressed") === "true") musica.tocar(datos.musica);
     await t.abrir(() => musica.papel(1.1), () => musica.brillo());
-    controles.hidden = false; if (!quieto) gsap.from(controles, { y: 80, opacity: 0, duration: 0.6, ease: "power3.out", clearProps: "all" });
+    controles.hidden = false;
     if (primera) { pista.textContent = "Gírala y toca las figuras"; pista.hidden = false; window.setTimeout(() => (pista.hidden = true), 4500); }
     await new Promise<void>((si) => { $("b-cerrar").onclick = () => si(); });
     controles.hidden = true; pista.hidden = true; await t.cerrar(() => musica.papel(0.9));

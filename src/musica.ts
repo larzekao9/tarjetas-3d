@@ -37,8 +37,8 @@ export class CajaMusical {
   private cual: Datos["musica"] = "ninguna";
   sonando = false;
 
-  /** Debe llamarse desde un toque: los navegadores no dejan sonar nada antes. */
-  despertar(): AudioContext {
+  /** Crea el audio en silencio. Es lento en algunos teléfonos: mejor antes del toque que durante la animación. */
+  preparar(): AudioContext {
     if (!this.ctx) {
       const c = (this.ctx = new AudioContext());
       this.salida = c.createGain(); this.salida.gain.value = 0.55;
@@ -46,9 +46,10 @@ export class CajaMusical {
       eco.delayTime.value = 0.27; vuelta.gain.value = 0.3; filtro.type = "lowpass"; filtro.frequency.value = 2600;
       this.salida.connect(limite); this.salida.connect(eco); eco.connect(filtro); filtro.connect(vuelta); vuelta.connect(eco); filtro.connect(limite); limite.connect(c.destination);
     }
-    void this.ctx.resume();
     return this.ctx;
   }
+  /** Debe llamarse desde un toque: los navegadores no dejan sonar nada antes. */
+  despertar(): AudioContext { const c = this.preparar(); void c.resume(); return c; }
 
   private nota(midi: number, t: number, vol: number, dur = 1.7) {
     const c = this.ctx!, f = 440 * 2 ** ((midi - 69) / 12);

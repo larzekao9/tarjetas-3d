@@ -1,4 +1,5 @@
 import { $, cargarFoto, dialogos, sinWebgl } from "./comun.ts";
+import { conEnlace, mensaje } from "./compartir.ts";
 import { COLORES, ESCENAS, LETRAS, LIMITES, MARCOS, MAX_FOTOS, MUSICAS, PATRONES, type Datos } from "./datos.ts";
 import { ESCENARIOS } from "./escenarios.ts";
 import { CajaMusical } from "./musica.ts";
@@ -70,22 +71,36 @@ function ranuras() {
   }
 }
 
+let enlace = "";
+const textoEnvio = () => conEnlace($<HTMLTextAreaElement>("mensaje").value, enlace);
+const ponerWhatsapp = () => { $<HTMLAnchorElement>("b-whatsapp").href = `https://wa.me/?text=${encodeURIComponent(textoEnvio())}`; };
+/** Copia y lo confirma en el mismo botón. */
+async function copiar(b: HTMLElement, texto: string) {
+  const antes = (b.dataset.texto ??= b.textContent!); let bien = true;
+  try { await navigator.clipboard.writeText(texto); } catch {
+    const c = document.createElement("textarea"); c.value = texto; c.style.cssText = "position:fixed;opacity:0"; b.parentElement!.append(c); c.select(); bien = document.execCommand("copy"); c.remove();
+  }
+  b.textContent = bien ? "Copiado" : "No se pudo copiar"; window.setTimeout(() => (b.textContent = antes), 2200);
+}
 function mostrarEnlace(r: Resumen) {
-  const e = $<HTMLInputElement>("enlace"); e.value = r.enlace ?? ""; $<HTMLAnchorElement>("b-whatsapp").href = `https://wa.me/?text=${encodeURIComponent(`${d.para ? `${d.para}, tienes` : "Tienes"} una tarjeta de Navidad. Ábrela aquí: ${r.enlace}`)}`;
+  enlace = r.enlace ?? ""; $<HTMLTextAreaElement>("mensaje").value = mensaje(d, enlace); ponerWhatsapp();
   $("vistas").textContent = r.vistas === 0 ? "Todavía nadie la abrió." : r.vistas === 1 ? "Ya la abrieron una vez." : `Ya la abrieron ${r.vistas} veces.`;
 }
 
 async function empezar() {
   dialogos(); const [r] = await Promise.all([api<Resumen>("/api/tarjeta"), cargarFuentes()]); d = r.datos;
   fotos = await Promise.all(r.fotos.map((h, i) => (h ? cargarFoto(`/api/fotos/${i}`) : null)));
-  try { tarjeta = new Tarjeta($("escena")); await tarjeta.actualizar(d, fotos, true); tarjeta.mostrar(true); } catch { sinWebgl($("escena")); }
+  try { tarjeta = new Tarjeta($("escena")); await tarjeta.actualizar(d, fotos, true); tarjeta.mostrar(true); void tarjeta.calentar(); } catch { sinWebgl($("escena")); }
 
   opciones("escena", ESCENAS, (v, b) => { const i = document.createElement("img"); i.src = `/previa/${v}.jpg`; i.alt = ""; b.append(i, ESCENARIOS[v].nombre); }, () => lado(true));
   opciones("color", COLORES, (v, b) => { b.style.background = TINTAS[v].papel; b.style.setProperty("--lamina", TINTAS[v].lamina); b.title = NOMBRES[v]!; b.setAttribute("aria-label", NOMBRES[v]!); b.setAttribute("role", "img"); }, () => lado(false));
   opciones("patron", PATRONES, (v, b) => { b.textContent = NOMBRES[v]!; }, () => lado(false));
   opciones("letra", LETRAS, (v, b) => { b.textContent = NOMBRES[v]!; b.style.fontFamily = /"[^"]+"/.exec(FUENTES[v].css)![0]; b.dataset.letra = v; }, () => lado(false));
   opciones("marco", MARCOS, (v, b) => { b.textContent = NOMBRES[v]!; }, () => { lado(true); ranuras(); });
-  opciones("musica", MUSICAS, (v, b) => { b.textContent = NOMBRES[v]!; }, () => { musica.tocar(d.musica); window.setTimeout(() => musica.parar(), 9000); });
+  opciones("musica", MUSICAS, (v, b) => { b.textContent = NOMBRES[v]!; }, () => {});
+  // Con «click» y no «change»: la canción que ya está marcada también debe sonar al tocarla.
+  let muestraMusica = 0;
+  $("o-musica").querySelectorAll("input").forEach((i, n) => { i.onclick = () => { window.clearTimeout(muestraMusica); musica.tocar(MUSICAS[n]!); muestraMusica = window.setTimeout(() => musica.parar(), 9000); }; });
   ranuras();
 
   for (const k of ["titulo", "para", "carta", "firma", "sorpresa"] as const) {
@@ -96,14 +111,18 @@ async function empezar() {
 
   $("b-previa").onclick = async () => {
     try { await guardarYa(); } catch (e) { avisar((e as Error).message, true); return; }
-    musica.parar(); const q = $<HTMLDialogElement>("d-previa"), f = document.createElement("iframe"); f.src = "/vista-previa"; f.title = "Así la verá quien la reciba"; f.allow = "autoplay"; q.querySelector("iframe")?.remove(); q.prepend(f); q.showModal(); q.addEventListener("close", () => f.remove(), { once: true });
+    musica.parar(); const q = $<HTMLDialogElement>("d-previa"), f = document.createElement("iframe"); f.src = "/vista-previa"; f.title = "Así la verá quien la reciba"; f.allow = "autoplay"; q.querySelector("iframe")?.remove(); q.prepend(f); q.showModal(); tarjeta?.pausar(true); q.addEventListener("close", () => { f.remove(); tarjeta?.pausar(false); }, { once: true });
   };
   panel.onsubmit = async (ev) => {
     ev.preventDefault();
     if (!d.carta.trim()) { avisar("Escribe tu carta antes de obtener el enlace.", true); (panel.elements.namedItem("carta") as HTMLElement).focus(); return; }
     try { await guardarYa(); mostrarEnlace(await api<Resumen>("/api/publicar", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" })); $<HTMLDialogElement>("d-enlace").showModal(); } catch (e) { avisar((e as Error).message, true); }
   };
-  $("b-copiar").onclick = async (e) => { const b = e.currentTarget as HTMLElement, c = $<HTMLInputElement>("enlace"); try { await navigator.clipboard.writeText(c.value); } catch { c.select(); document.execCommand("copy"); } b.textContent = "Enlace copiado"; window.setTimeout(() => (b.textContent = "Copiar enlace"), 2200); };
+  $("mensaje").oninput = ponerWhatsapp;
+  $("b-copiar").onclick = (e) => void copiar(e.currentTarget as HTMLElement, textoEnvio());
+  $("b-solo-enlace").onclick = (e) => void copiar(e.currentTarget as HTMLElement, enlace);
+  // El enlace va dentro del texto: si se manda aparte, varias aplicaciones descartan el mensaje.
+  const compartir = $("b-compartir"); compartir.hidden = !("share" in navigator); compartir.onclick = () => { navigator.share({ text: textoEnvio() }).catch((e: Error) => { if (e.name !== "AbortError") void copiar(compartir, textoEnvio()); }); };
   $("b-desactivar").onclick = async () => { if (!confirm("Quien tenga el enlace dejará de ver la tarjeta. Puedes volver a activarlo cuando quieras.")) return; try { await api("/api/publicar", { method: "POST", headers: { "content-type": "application/json" }, body: '{"activa":false}' }); $<HTMLDialogElement>("d-enlace").close(); avisar("Enlace desactivado"); } catch (e) { avisar((e as Error).message, true); } };
   avisar(r.enlace ? "Guardado. Tu enlace está activo." : "Se guarda solo mientras editas");
 }
