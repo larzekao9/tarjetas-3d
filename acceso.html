@@ -18,9 +18,10 @@
   <form id="f" autocomplete="off">
     <label class="celdas">
       <span class="oculto">PIN de 6 dígitos</span>
-      <input id="pin" name="pin" inputmode="numeric" autocomplete="one-time-code" pattern="\d{6}" maxlength="6" required autofocus>
+      <input id="pin" name="pin" inputmode="numeric" autocomplete="one-time-code" pattern="\d{6}" required autofocus>
       <b></b><b></b><b></b><b></b><b></b><b></b>
     </label>
+    <button type="button" id="pegar" class="pegar" hidden>📋 Pegar PIN</button>
     <button type="submit" id="abrir" class="boton principal">Abrir mi taller</button>
   </form>
 </main>

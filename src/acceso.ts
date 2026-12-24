@@ -1,5 +1,6 @@
 import { gsap } from "gsap";
 import { $ } from "./comun.ts";
+import { pinDe } from "./pin.ts";
 
 const enlace = location.pathname.split("/").pop()!, f = $<HTMLFormElement>("f"), pin = $<HTMLInputElement>("pin"), boton = $<HTMLButtonElement>("abrir"), mensaje = $("mensaje");
 const celdas = [...document.querySelectorAll<HTMLElement>(".celdas b")], quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -8,7 +9,19 @@ const INICIO = mensaje.textContent!;
 function pintar() {
   celdas.forEach((c, i) => { const d = pin.value[i] ?? ""; if (c.textContent !== d) { c.textContent = d; if (d && !quieto) gsap.fromTo(c, { scale: 1.35 }, { scale: 1, duration: 0.35, ease: "back.out(3)" }); } c.classList.toggle("aqui", i === Math.min(pin.value.length, 5) && document.activeElement === pin); });
 }
-pin.addEventListener("input", () => { pin.value = pin.value.replace(/\D/g, "").slice(0, 6); mensaje.classList.remove("mal"); mensaje.textContent = INICIO; pintar(); if (pin.value.length === 6) f.requestSubmit(); });
+// Sin `maxlength`: cortaría a 6 letras el mensaje pegado antes de poder buscar el PIN adentro.
+function poner(texto: string) { pin.value = pinDe(texto); mensaje.classList.remove("mal"); mensaje.textContent = INICIO; pintar(); if (pin.value.length === 6) f.requestSubmit(); }
+pin.addEventListener("input", () => poner(pin.value));
+// Lo pegado reemplaza lo que hubiera, aunque el cursor esté en el medio.
+pin.addEventListener("paste", (e) => { const t = e.clipboardData?.getData("text"); if (t) { e.preventDefault(); poner(t); } });
+const pegar = $<HTMLButtonElement>("pegar");
+pegar.hidden = !navigator.clipboard?.readText;
+pegar.onclick = async () => {
+  if (pin.disabled) return;
+  try { const t = pinDe(await navigator.clipboard.readText()); if (t.length === 6) { poner(t); return; } mensaje.textContent = "No encontré un PIN en lo que copiaste. Cópialo del mensaje de WhatsApp."; }
+  catch { mensaje.textContent = "Mantén presionadas las casillas y elige «Pegar»."; }
+  pin.focus();
+};
 pin.addEventListener("focus", pintar); pin.addEventListener("blur", pintar);
 
 const fallar = (texto: string) => { mensaje.textContent = texto; mensaje.classList.add("mal"); pin.value = ""; pintar(); if (!quieto) gsap.fromTo(".llave", { x: -14 }, { x: 0, duration: 0.5, ease: "elastic.out(1, 0.25)" }); };
